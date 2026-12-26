@@ -1,9 +1,15 @@
-
+using System.Text;
+using BookMarketplace.Api.Auth;
 using BookMarketplace.Api.Middleware;
+using BookMarketplace.Domain.Enums;
+using BookMarketplace.Infrastructure;
+using BookMarketplace.Infrastructure.Auth;
 using BookMarketplace.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using BookMarketplace.Infrastructure;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,7 +51,67 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddDbContext<MarketplaceDbContext>(options =>
     options.UseNpgsql(connectionString));
-builder.Services.AddAuthInfrastructure();   
+
+builder.Services.AddAuthInfrastructure();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
+
+// Reuse the validated JwtOptions so the signing key is configured in one place.
+builder.Services
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
+    {
+        var jwt = jwtOptions.Value;
+
+        // Keep claim names as issued ("sub", "role") instead of
+        // remapping them to long Microsoft URIs.
+        bearer.MapInboundClaims = false;
+
+        bearer.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwt.SecretKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = "sub",
+            RoleClaimType = "role"
+        };
+
+        // Read the access token from the HttpOnly cookie.
+        // The Authorization header still works (curl, tests, mobile apps).
+        bearer.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (string.IsNullOrEmpty(context.Token) &&
+                    context.Request.Cookies.TryGetValue(
+                        AuthCookies.AccessToken,
+                        out var cookieToken))
+                {
+                    context.Token = cookieToken;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(
+        Policies.AdminOnly,
+        policy => policy.RequireRole(nameof(UserRole.Admin)))
+    .AddPolicy(
+        Policies.SellerOrAdmin,
+        policy => policy.RequireRole(
+            nameof(UserRole.Seller),
+            nameof(UserRole.Admin)));
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<MarketplaceDbContext>();
@@ -53,6 +119,10 @@ builder.Services.AddHealthChecks()
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+// Order matters: authenticate first, then authorize.
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new
 {
