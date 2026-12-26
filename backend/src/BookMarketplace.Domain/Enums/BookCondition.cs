@@ -6,4 +6,4 @@ public enum BookCondition
     VeryGood = 2,
     Good = 3,
     Acceptable = 4
-}
+}   
