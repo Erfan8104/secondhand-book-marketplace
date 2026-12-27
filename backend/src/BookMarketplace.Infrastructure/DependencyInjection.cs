@@ -1,6 +1,8 @@
 using BookMarketplace.Application.Auth.Interfaces;
+using BookMarketplace.Application.Categories;
 using BookMarketplace.Domain.Entities;
 using BookMarketplace.Infrastructure.Auth;
+using BookMarketplace.Infrastructure.Catalog;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,6 +10,15 @@ namespace BookMarketplace.Infrastructure;
 
 public static class DependencyInjection
 {
+    public static IServiceCollection AddCatalogInfrastructure(
+        this IServiceCollection services)
+    {
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<ISellerService, SellerService>();
+
+        return services;
+    }
+
     public static IServiceCollection AddAuthInfrastructure(
         this IServiceCollection services)
     {

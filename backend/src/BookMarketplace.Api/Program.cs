@@ -53,6 +53,7 @@ builder.Services.AddDbContext<MarketplaceDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 builder.Services.AddAuthInfrastructure();
+builder.Services.AddCatalogInfrastructure();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
