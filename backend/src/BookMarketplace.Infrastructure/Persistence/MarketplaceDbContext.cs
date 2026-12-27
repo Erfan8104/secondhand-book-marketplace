@@ -21,6 +21,7 @@ public sealed class MarketplaceDbContext(
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<BookImage> BookImages => Set<BookImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

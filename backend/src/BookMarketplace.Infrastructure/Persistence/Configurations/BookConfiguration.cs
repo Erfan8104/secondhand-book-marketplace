@@ -34,6 +34,13 @@ public sealed class BookConfiguration : IEntityTypeConfiguration<Book>
 
         builder.HasIndex(x => x.ISBN);
 
+        builder.Property(x => x.Publisher)
+            .HasMaxLength(150);
+
+        builder.HasIndex(x => x.CreatedAtUtc);
+
+        builder.HasIndex(x => x.Price);
+
         builder.Property(x => x.Description)
             .HasMaxLength(5000);
 
