@@ -18,6 +18,7 @@ public sealed class ExceptionHandlingMiddleware(
         {
             var statusCode = exception switch
             {
+                BadHttpRequestException badRequest => badRequest.StatusCode,
                 KeyNotFoundException => StatusCodes.Status404NotFound,
                 ArgumentException => StatusCodes.Status400BadRequest,
                 AuthenticationFailedException => StatusCodes.Status401Unauthorized,
@@ -62,6 +63,7 @@ public sealed class ExceptionHandlingMiddleware(
                     403 => "Forbidden",
                     404 => "Resource Not Found",
                     409 => "Conflict",
+                    413 => "Payload Too Large",
                     429 => "Too Many Requests",
                     _ => "Internal Server Error"
                 },

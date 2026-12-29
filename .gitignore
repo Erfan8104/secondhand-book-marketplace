@@ -19,3 +19,7 @@ obj/
 # OS
 .DS_Store
 Thumbs.db
+
+
+# Uploaded files
+App_Data/

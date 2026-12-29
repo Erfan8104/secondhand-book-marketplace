@@ -56,5 +56,9 @@ internal static class TestSettings
         Environment.SetEnvironmentVariable(
             "Jwt__SecretKey",
             TestJwtSecretKey);
+                // Uploaded test images go to a temporary folder.
+        Environment.SetEnvironmentVariable(
+            "Storage__ImagesPath",
+            Path.Combine(Path.GetTempPath(), "book-marketplace-test-images"));
     }
 }
