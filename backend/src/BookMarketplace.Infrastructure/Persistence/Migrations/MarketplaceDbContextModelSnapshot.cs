@@ -96,6 +96,9 @@ namespace BookMarketplace.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Description")
                         .HasMaxLength(5000)
                         .HasColumnType("character varying(5000)");
@@ -113,6 +116,13 @@ namespace BookMarketplace.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<int?>("PublicationYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Publisher")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
                     b.Property<int>("Quantity")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -128,7 +138,11 @@ namespace BookMarketplace.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAtUtc");
+
                     b.HasIndex("ISBN");
+
+                    b.HasIndex("Price");
 
                     b.HasIndex("CategoryId", "IsActive");
 
@@ -140,6 +154,39 @@ namespace BookMarketplace.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_books_quantity_nonnegative", "\"Quantity\" >= 0");
                         });
+                });
+
+            modelBuilder.Entity("BookMarketplace.Domain.Entities.BookImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId", "SortOrder")
+                        .IsUnique();
+
+                    b.ToTable("book_images", (string)null);
                 });
 
             modelBuilder.Entity("BookMarketplace.Domain.Entities.Category", b =>
@@ -448,6 +495,17 @@ namespace BookMarketplace.Infrastructure.Persistence.Migrations
                     b.Navigation("Seller");
                 });
 
+            modelBuilder.Entity("BookMarketplace.Domain.Entities.BookImage", b =>
+                {
+                    b.HasOne("BookMarketplace.Domain.Entities.Book", "Book")
+                        .WithMany("Images")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+                });
+
             modelBuilder.Entity("BookMarketplace.Domain.Entities.Category", b =>
                 {
                     b.HasOne("BookMarketplace.Domain.Entities.Category", "ParentCategory")
@@ -509,6 +567,8 @@ namespace BookMarketplace.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("BookMarketplace.Domain.Entities.Book", b =>
                 {
+                    b.Navigation("Images");
+
                     b.Navigation("OrderItems");
                 });
 

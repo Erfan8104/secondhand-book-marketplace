@@ -1,5 +1,7 @@
 using BookMarketplace.Application.Auth.Interfaces;
+using BookMarketplace.Application.Books.Interfaces;
 using BookMarketplace.Application.Categories;
+using BookMarketplace.Application.Common;
 using BookMarketplace.Domain.Entities;
 using BookMarketplace.Infrastructure.Auth;
 using BookMarketplace.Infrastructure.Catalog;
@@ -13,6 +15,11 @@ public static class DependencyInjection
     public static IServiceCollection AddCatalogInfrastructure(
         this IServiceCollection services)
     {
+        services.AddOptions<StorageOptions>()
+            .BindConfiguration(StorageOptions.SectionName);
+
+        services.AddSingleton<IImageStorage, LocalImageStorage>();
+        services.AddScoped<IBookService, BookService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ISellerService, SellerService>();
 
